@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>I'm Sorry 💌</title>
+  <style>
+    :root{--bg:#fff8f9;--card:#ffffff;--accent:#ff6b8a;--muted:#555}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--bg),#fff);padding:24px}
+    .card{width:100%;max-width:520px;background:var(--card);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,0.09);padding:28px;text-align:center}
+    .heart{width:120px;height:120px;margin:0 auto 18px;background:radial-gradient(circle at 30% 30%,#fff 0, transparent 25%),linear-gradient(135deg,#ff9db3,#ff6b8a);border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;transform:rotate(-45deg);position:relative}
+    .heart::before,.heart::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:inherit;top:-60px}
+    .heart::after{left:60px}
+    h1{margin:6px 0 6px;font-size:20px;color:var(--muted)}
+    p{margin:0 0 18px;color:var(--muted)}
+    .btn{display:inline-block;background:var(--accent);color:white;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600;box-shadow:0 6px 18px rgba(255,107,138,0.28)}
+    .small{font-size:13px;color:#888;margin-top:12px}
+
+    /* Apology overlay */
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);backdrop-filter:blur(3px);visibility:hidden;opacity:0;transition:opacity .35s,visibility .35s}
+    .overlay.show{visibility:visible;opacity:1}
+    .modal{width:92%;max-width:620px;background:linear-gradient(180deg,#fff,#fff0f3);border-radius:16px;padding:28px;text-align:center;position:relative}
+    .message{font-size:18px;color:#333;min-height:80px}
+    .typed{display:inline-block;border-right:2px solid rgba(0,0,0,0.12);padding-right:6px}
+    .actions{margin-top:18px;display:flex;gap:12px;justify-content:center}
+    .btn-ghost{padding:10px 16px;border-radius:12px;border:1px solid #eee;background:white}
+    .accepted{margin-top:12px;color:green;font-weight:600}
+    /* confetti canvas fills modal top */
+    canvas{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+
+    @media (max-width:420px){.heart{width:88px;height:88px}.heart::before,.heart::after{width:88px;height:88px;top:-44px}.card{padding:20px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <div class="heart" aria-hidden="true"></div>
+    <h1>Hey — it's me</h1>
+    <p>I made this little page to say something important.</p>
+    <a id="openBtn" class="btn" href="#">Tap to open message</a>
+    <div class="small">Tip: Tap the pink button. If you like, you can reply to me after reading.</div>
+  </div>
+
+  <div id="overlay" class="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apologyTitle">
+      <canvas id="confettiCanvas"></canvas>
+      <h2 id="apologyTitle" style="margin:0 0 8px;color:#b0204b">I owe you an apology</h2>
+      <div class="message"><span id="typed" class="typed"></span></div>
+      <div class="actions">
+        <button id="sorryBtn" class="btn-ghost">I understand</button>
+        <button id="acceptBtn" class="btn">Forgive me 🤍</button>
+      </div>
+      <div id="after" style="display:none">
+        <div class="accepted">Thank you — it means a lot. I'll do better.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('openBtn')
+    const overlay = document.getElementById('overlay')
+    const typedEl = document.getElementById('typed')
+    const acceptBtn = document.getElementById('acceptBtn')
+    const sorryBtn = document.getElementById('sorryBtn')
+    const after = document.getElementById('after')
+
+    const message = "I'm really sorry for hurting you. I didn't mean to. You matter to me more than I showed. Please forgive me — I want to make things right and learn from this. 💌"
+
+    function showOverlay(){
+      overlay.classList.add('show')
+      overlay.setAttribute('aria-hidden','false')
+      startTyping(message, typedEl)
+      startConfetti()
+    }
+
+    openBtn.addEventListener('click', (e)=>{e.preventDefault(); showOverlay()})
+
+    sorryBtn.addEventListener('click', ()=>{
+      // polite close
+      overlay.classList.remove('show')
+      overlay.setAttribute('aria-hidden','true')
+      stopConfetti()
+    })
+
+    acceptBtn.addEventListener('click', ()=>{
+      after.style.display='block'
+      acceptBtn.disabled = true
+      stopConfetti()
+    })
+
+    // Typing effect
+    function startTyping(text, el){
+      el.textContent = ''
+      let i=0
+      const speed = 40
+      const timer = setInterval(()=>{
+        el.textContent += text.charAt(i)
+        i++
+        if(i>=text.length) clearInterval(timer)
+      }, speed)
+    }
+
+    // Simple confetti
+    let confettiInterval=null
+    const canvas = document.getElementById('confettiCanvas')
+    const ctx = canvas.getContext('2d')
+    let particles = []
+    function resize(){
+      canvas.width = canvas.clientWidth
+      canvas.height = canvas.clientHeight
+    }
+    window.addEventListener('resize', resize)
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function startConfetti(){
+      resize(); particles = [];
+      for(let i=0;i<60;i++){
+        particles.push({x:rand(0,canvas.width), y:rand(-canvas.height,0), r:rand(6,12), dx:rand(-1.5,1.5), dy:rand(1,4), rot:rand(0,360), dRot:rand(-6,6), color: ['#ff6b8a','#ffd166','#9ad3bc','#f7aef8'][Math.floor(Math.random()*4)]})
+      }
+      if(confettiInterval) clearInterval(confettiInterval)
+      confettiInterval = setInterval(()=>{
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        for(const p of particles){
+          p.x += p.dx; p.y += p.dy; p.rot += p.dRot
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180)
+          ctx.fillStyle = p.color
+          ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6)
+          ctx.restore()
+          if(p.y>canvas.height+20){ p.y = -10; p.x = rand(0,canvas.width) }
+        }
+      }, 1000/60)
+    }
+    function stopConfetti(){ if(confettiInterval) clearInterval(confettiInterval); ctx && ctx.clearRect(0,0,canvas.width,canvas.height) }
+
+    // accessibility: allow opening via keyboard
+    openBtn.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); showOverlay() } })
+
+    // If user opens overlay by direct link hash like #sorry, auto open
+    if(location.hash === '#sorry'){
+      setTimeout(showOverlay, 600)
+    }
+
+    // Prevent accidental scroll when modal open
+    overlay.addEventListener('touchmove', (e)=>{ if(overlay.classList.contains('show')) e.preventDefault() }, {passive:false})
+  </script>
+</body>
+</html>
